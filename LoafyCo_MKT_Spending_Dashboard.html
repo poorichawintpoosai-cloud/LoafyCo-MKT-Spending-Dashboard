@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LoafyCo — MKT Spending Dashboard 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e334d;
+    --accent:#f4a742; --fb:#1877f2; --ig:#e1306c; --kol:#a78bfa; --tiktok:#ff0050;
+    --revenue:#34d399; --text:#e8eaf0; --muted:#8892a4; --danger:#f87171;
+    --line:#00B900; --grab-ads:#00c853;
+    --lasalle:#f59e0b; --ctw:#3b82f6; --circle:#10b981; --thong:#ec4899; --ladprao:#8b5cf6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;}
+
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+  .header-left{display:flex;align-items:center;gap:14px;}
+  .logo{width:42px;height:42px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .header-title h1{font-size:18px;font-weight:700;letter-spacing:-.3px;}
+  .header-title p{font-size:12px;color:var(--muted);margin-top:2px;}
+
+  .view-toggle{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:4px;gap:4px;}
+  .view-btn{padding:7px 20px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);background:transparent;transition:all .2s;}
+  .view-btn.active{background:var(--accent);color:#000;}
+
+  main{padding:24px 32px;max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:22px;}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px;}
+  @media(max-width:1400px){.kpi-grid{grid-template-columns:repeat(4,1fr);}}
+  @media(max-width:720px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent-color,var(--accent));}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:600;}
+  .kpi-value{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-1px;}
+  .kpi-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+  .kpi-badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;margin-top:6px;}
+  .badge-up{background:rgba(52,211,153,.15);color:#34d399;}
+  .badge-down{background:rgba(248,113,113,.15);color:#f87171;}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;}
+  .panel-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+  .panel-title{font-size:14px;font-weight:700;}
+  .panel-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);}
+  .legend-dot{width:10px;height:10px;border-radius:50%;}
+  .legend-line{width:18px;height:3px;border-radius:2px;}
+
+  .chart-wrap{position:relative;height:280px;}
+  .chart-scroll{overflow-x:auto;}
+  .chart-scroll-inner{height:280px;}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+
+  .three-col{display:grid;grid-template-columns:auto 1fr 1fr;gap:20px;}
+  @media(max-width:1000px){.three-col{grid-template-columns:1fr 1fr;}}
+  @media(max-width:680px){.three-col{grid-template-columns:1fr;}}
+
+  .data-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .data-table th{text-align:right;padding:8px 10px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);font-weight:600;}
+  .data-table th:first-child{text-align:left;}
+  .data-table td{padding:10px 10px;border-bottom:1px solid rgba(46,51,77,.4);text-align:right;}
+  .data-table td:first-child{text-align:left;font-weight:600;}
+  .data-table tr:last-child td{border-bottom:none;}
+  .data-table tr:hover td{background:rgba(255,255,255,.025);}
+  .ratio-bar-wrap{display:flex;align-items:center;gap:6px;justify-content:flex-end;}
+  .ratio-bar{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--accent),#f97316);}
+
+  .filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .month-btn{padding:5px 14px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+  .month-btn.active,.month-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(244,167,66,.08);}
+  .filter-label{font-size:11px;color:var(--muted);}
+
+  /* Donut */
+  .donut-row{display:flex;align-items:center;gap:20px;}
+  .donut-wrap{position:relative;width:150px;height:150px;flex-shrink:0;}
+  .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
+  .donut-center-val{font-size:20px;font-weight:800;}
+  .donut-center-lbl{font-size:10px;color:var(--muted);}
+  .donut-legend{flex:1;display:flex;flex-direction:column;gap:9px;}
+  .donut-legend-item{display:flex;align-items:center;justify-content:space-between;font-size:12px;}
+  .donut-legend-left{display:flex;align-items:center;gap:8px;}
+  .donut-legend-bar{width:11px;height:11px;border-radius:3px;}
+  .donut-legend-val{font-weight:700;}
+
+  /* Branch badges */
+  .branch-bar-row{display:flex;flex-direction:column;gap:10px;}
+  .branch-row{display:flex;align-items:center;gap:10px;font-size:12px;}
+  .branch-name{width:140px;color:var(--muted);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .branch-track{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .branch-fill{height:100%;border-radius:4px;transition:width .4s;}
+  .branch-val{width:70px;text-align:right;font-weight:700;font-size:11px;}
+
+  .watermark{text-align:center;font-size:11px;color:rgba(136,146,164,.25);padding:8px 0 2px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">🍞</div>
+    <div class="header-title">
+      <h1>LoafyCo — MKT Spending Dashboard</h1>
+      <p>ข้อมูล : มกราคม – พฤษภาคม 2569 &nbsp;|&nbsp; ทุกสาขา &nbsp;|&nbsp; <span style="color:#f87171;font-size:11px">⚠ ตัด Hiring Campaigns ออกแล้ว (฿14,674)</span></p>
+    </div>
+  </div>
+  <div class="view-toggle">
+    <button class="view-btn active" id="btn-monthly" onclick="setView('monthly')">Monthly</button>
+    <button class="view-btn"        id="btn-daily"   onclick="setView('daily')">Daily</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- KPI -->
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- Month filter (daily) -->
+  <div id="filter-bar-wrap" style="display:none;">
+    <div class="filter-bar" id="filter-bar">
+      <span class="filter-label">เลือกเดือน :</span>
+      <button class="month-btn active" onclick="setMonth('all',this)">ทั้งหมด</button>
+      <button class="month-btn" onclick="setMonth('2026-01',this)">ม.ค.</button>
+      <button class="month-btn" onclick="setMonth('2026-02',this)">ก.พ.</button>
+      <button class="month-btn" onclick="setMonth('2026-03',this)">มี.ค.</button>
+      <button class="month-btn" onclick="setMonth('2026-04',this)">เม.ย.</button>
+      <button class="month-btn" onclick="setMonth('2026-05',this)">พ.ค.</button>
+    </div>
+  </div>
+
+  <!-- MAIN CHART -->
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="main-chart-title">MKT Spending vs ยอดขาย (รายเดือน)</div>
+        <div class="panel-sub">Stacked Bar = Spending  |  Line = Revenue (แกนขวา)</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--fb)"></div>Facebook Ads</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ig)"></div>IG Ads</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--tiktok)"></div>TikTok Ads</div>
+        <div class="legend-item" id="kol-leg"><div class="legend-dot" style="background:var(--kol)"></div>Influencer</div>
+        <div class="legend-item" id="line-leg"><div class="legend-dot" style="background:var(--line)"></div>Line OA</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--revenue)"></div>Revenue</div>
+      </div>
+    </div>
+    <div class="chart-scroll" id="main-scroll">
+      <div id="main-chart-inner" style="height:280px;">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Donut + Table -->
+  <div class="two-col">
+
+    <!-- LEFT: Donut + Branch bars -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- Donut -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">สัดส่วน MKT Spending</div>
+            <div class="panel-sub" id="donut-period">สะสม ม.ค.–พ.ค. 2569</div>
+          </div>
+        </div>
+        <div class="donut-row">
+          <div class="donut-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center">
+              <div class="donut-center-val" id="donut-total">฿0</div>
+              <div class="donut-center-lbl">Total MKT</div>
+            </div>
+          </div>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+
+      <!-- Branch Revenue chart -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Revenue by สาขา</div>
+            <div class="panel-sub" id="branch-period">สะสม ม.ค.–พ.ค. 2569</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;" id="branch-filter-chips"></div>
+        <div style="position:relative;height:200px;"><canvas id="branchChart"></canvas></div>
+        <div id="branch-bars" style="margin-top:14px;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Monthly table -->
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">สรุปรายเดือน</div>
+          <div class="panel-sub">MKT Spending · Revenue · % Ratio</div>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>เดือน</th>
+            <th>Facebook</th>
+            <th>Instagram</th>
+            <th>TikTok</th>
+            <th>Influencer</th>
+            <th>Line OA</th>
+            <th>Grab Ads</th>
+            <th>Revenue</th>
+            <th>MKT%</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- ROW 3: Sales Channel Breakdown -->
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Revenue by ช่องทางการขาย</div>
+        <div class="panel-sub" id="channel-period">สะสม ม.ค.–พ.ค. 2569</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <!-- Granularity toggle -->
+        <div class="view-toggle" id="ch-gran-toggle">
+          <button class="view-btn" data-gran="day" onclick="setChGran('day')">รายวัน</button>
+          <button class="view-btn" data-gran="week" onclick="setChGran('week')">รายสัปดาห์</button>
+          <button class="view-btn active" data-gran="month" onclick="setChGran('month')">รายเดือน</button>
+        </div>
+        <!-- Channel filter chips -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="ch-filter-chips"></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:24px;align-items:start;">
+      <div><canvas id="channelChart" height="260"></canvas></div>
+      <div id="channel-bars" style="display:flex;flex-direction:column;gap:10px;padding-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Grab Ads Performance -->
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">🟢 Grab Ads Performance · รายสาขา</div>
+        <div class="panel-sub" id="grab-period">สะสม ม.ค.–พ.ค. 2569</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div style="display:flex;gap:12px;align-items:center;font-size:11px;margin-right:8px;">
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#00c853;vertical-align:middle;margin-right:4px;"></span>Ad Spend (เส้น)</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:#34d399;vertical-align:middle;margin-right:4px;opacity:.7"></span>Ad Sales (bars)</span>
+        </div>
+        <!-- Branch filter chips -->
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="grab-filter-chips"></div>
+      </div>
+    </div>
+    <!-- KPI strip -->
+    <div id="grab-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;"></div>
+    <!-- Charts row -->
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start;">
+      <div><canvas id="grabChart" height="260"></canvas></div>
+      <div id="grab-branch-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <p class="watermark">LoafyCo Marketing Intelligence · Meta Ads + KOL DB + Line OA + Grab Ads + POS Jan–May 2026 · All Branches · Updated 31 May</p>
+</main>
+
+<script>
+// ═══════════════ DATA ═══════════════
+const DAILY = [{"date":"2026-01-01","revenue":275765.0,"facebook":903.24,"instagram":1.79,"tiktok":200.28},{"date":"2026-01-02","revenue":219675.0,"facebook":933.38,"instagram":2.56,"tiktok":197.9},{"date":"2026-01-03","revenue":322007.5,"facebook":897.24,"instagram":12.42,"tiktok":197.57},{"date":"2026-01-04","revenue":328925.0,"facebook":1126.64,"instagram":62.37,"tiktok":201.36},{"date":"2026-01-05","revenue":229637.5,"facebook":1323.97,"instagram":22.63,"tiktok":199.97},{"date":"2026-01-06","revenue":218565.0,"facebook":1236.27,"instagram":25.1,"tiktok":202.26},{"date":"2026-01-07","revenue":225295.0,"facebook":1297.39,"instagram":26.76,"tiktok":204.92},{"date":"2026-01-08","revenue":238295.0,"facebook":1163.63,"instagram":38.49,"tiktok":198.11},{"date":"2026-01-09","revenue":246575.0,"facebook":1240.56,"instagram":31.59,"tiktok":198.09},{"date":"2026-01-10","revenue":301860.0,"facebook":1081.27,"instagram":28.07,"tiktok":195.29},{"date":"2026-01-11","revenue":293620.0,"facebook":1542.53,"instagram":26.56,"tiktok":200.8},{"date":"2026-01-12","revenue":228705.0,"facebook":1370.52,"instagram":28.99,"tiktok":200.95},{"date":"2026-01-13","revenue":211295.0,"facebook":1413.03,"instagram":23.3,"tiktok":200.33},{"date":"2026-01-14","revenue":232810.0,"facebook":1212.32,"instagram":20.51,"tiktok":202.07},{"date":"2026-01-15","revenue":247625.0,"facebook":1191.83,"instagram":14.77,"tiktok":201.48},{"date":"2026-01-16","revenue":253355.0,"facebook":1145.48,"instagram":19.49,"tiktok":199.0},{"date":"2026-01-17","revenue":326940.0,"facebook":1135.68,"instagram":16.32,"tiktok":195.37},{"date":"2026-01-18","revenue":316555.0,"facebook":1619.78,"instagram":25.57,"tiktok":203.08},{"date":"2026-01-19","revenue":216915.0,"facebook":1397.22,"instagram":14.1,"tiktok":200.38},{"date":"2026-01-20","revenue":213100.0,"facebook":1369.98,"instagram":19.64,"tiktok":200.94},{"date":"2026-01-21","revenue":215197.5,"facebook":1213.26,"instagram":17.2,"tiktok":200.67},{"date":"2026-01-22","revenue":237822.5,"facebook":1170.73,"instagram":28.43,"tiktok":207.09},{"date":"2026-01-23","revenue":257792.5,"facebook":1159.78,"instagram":43.53,"tiktok":201.94},{"date":"2026-01-24","revenue":339925.0,"facebook":1051.58,"instagram":36.9,"tiktok":185.9},{"date":"2026-01-25","revenue":335812.5,"facebook":1448.09,"instagram":31.78,"tiktok":201.2},{"date":"2026-01-26","revenue":254847.5,"facebook":1417.22,"instagram":34.46,"tiktok":201.87},{"date":"2026-01-27","revenue":257900.0,"facebook":1260.73,"instagram":32.04,"tiktok":200.7},{"date":"2026-01-28","revenue":237115.0,"facebook":1397.44,"instagram":21.98,"tiktok":201.33},{"date":"2026-01-29","revenue":278010.0,"facebook":1121.27,"instagram":15.79,"tiktok":201.31},{"date":"2026-01-30","revenue":272652.5,"facebook":1304.83,"instagram":17.39,"tiktok":199.52},{"date":"2026-01-31","revenue":341580.0,"facebook":1051.88,"instagram":11.06,"tiktok":194.07},{"date":"2026-02-01","revenue":338542.5,"facebook":1495.13,"instagram":19.22,"tiktok":204.31},{"date":"2026-02-02","revenue":240890.0,"facebook":1335.67,"instagram":20.24,"tiktok":202.91},{"date":"2026-02-03","revenue":245630.0,"facebook":1391.66,"instagram":15.59,"tiktok":198.85},{"date":"2026-02-04","revenue":239060.0,"facebook":1314.21,"instagram":9.66,"tiktok":202.33},{"date":"2026-02-05","revenue":245480.0,"facebook":1206.53,"instagram":3.59,"tiktok":198.48},{"date":"2026-02-06","revenue":301930.0,"facebook":1398.7,"instagram":8.04,"tiktok":198.21},{"date":"2026-02-07","revenue":342675.0,"facebook":945.73,"instagram":3.38,"tiktok":170.76},{"date":"2026-02-08","revenue":336725.0,"facebook":1617.53,"instagram":1.04,"tiktok":203.11},{"date":"2026-02-09","revenue":217600.0,"facebook":1330.96,"instagram":2.0,"tiktok":200.7},{"date":"2026-02-10","revenue":233160.0,"facebook":1316.4,"instagram":1.78,"tiktok":201.85},{"date":"2026-02-11","revenue":233787.5,"facebook":1281.72,"instagram":4.53,"tiktok":202.06},{"date":"2026-02-12","revenue":246245.0,"facebook":1131.41,"instagram":6.33,"tiktok":202.79},{"date":"2026-02-13","revenue":236070.0,"facebook":1231.28,"instagram":5.02,"tiktok":195.51},{"date":"2026-02-14","revenue":324705.0,"facebook":1215.83,"instagram":6.54,"tiktok":193.98},{"date":"2026-02-15","revenue":296690.0,"facebook":1579.33,"instagram":6.63,"tiktok":201.05},{"date":"2026-02-16","revenue":164997.5,"facebook":1409.28,"instagram":3.16,"tiktok":204.44},{"date":"2026-02-17","revenue":224385.0,"facebook":1246.33,"instagram":2.29,"tiktok":204.0},{"date":"2026-02-18","revenue":199975.0,"facebook":1222.48,"instagram":3.51,"tiktok":204.1},{"date":"2026-02-19","revenue":208035.0,"facebook":1223.65,"instagram":5.69,"tiktok":196.5},{"date":"2026-02-20","revenue":259520.0,"facebook":1256.95,"instagram":10.6,"tiktok":195.11},{"date":"2026-02-21","revenue":317290.0,"facebook":1177.81,"instagram":5.3,"tiktok":194.8},{"date":"2026-02-22","revenue":344990.0,"facebook":1394.72,"instagram":3.68,"tiktok":201.25},{"date":"2026-02-23","revenue":213210.0,"facebook":1346.77,"instagram":7.25,"tiktok":200.64},{"date":"2026-02-24","revenue":214125.0,"facebook":1210.56,"instagram":10.91,"tiktok":165.7},{"date":"2026-02-25","revenue":214080.0,"facebook":1302.7,"instagram":13.39,"tiktok":0.0},{"date":"2026-02-26","revenue":229680.0,"facebook":1261.6,"instagram":14.06,"tiktok":0.0},{"date":"2026-02-27","revenue":271282.5,"facebook":1343.58,"instagram":7.1,"tiktok":0.0},{"date":"2026-02-28","revenue":343600.0,"facebook":1098.83,"instagram":4.14,"tiktok":0.0},{"date":"2026-03-01","revenue":328602.5,"facebook":1295.12,"instagram":7.75,"tiktok":0.0},{"date":"2026-03-02","revenue":218365.0,"facebook":1124.45,"instagram":8.24,"tiktok":0.0},{"date":"2026-03-03","revenue":293450.0,"facebook":1209.19,"instagram":1.57,"tiktok":0.0},{"date":"2026-03-04","revenue":207910.0,"facebook":1278.56,"instagram":1.19,"tiktok":0.0},{"date":"2026-03-05","revenue":205475.0,"facebook":1201.12,"instagram":0.95,"tiktok":0.0},{"date":"2026-03-06","revenue":244845.0,"facebook":1203.02,"instagram":0.3,"tiktok":0.0},{"date":"2026-03-07","revenue":309290.0,"facebook":1137.39,"instagram":0.22,"tiktok":0.0},{"date":"2026-03-08","revenue":308685.0,"facebook":1210.12,"instagram":0.32,"tiktok":0.0},{"date":"2026-03-09","revenue":203375.0,"facebook":1236.75,"instagram":0.3,"tiktok":0.0},{"date":"2026-03-10","revenue":216340.0,"facebook":1334.86,"instagram":0.35,"tiktok":0.0},{"date":"2026-03-11","revenue":190625.0,"facebook":1341.78,"instagram":0.78,"tiktok":0.0},{"date":"2026-03-12","revenue":198415.0,"facebook":1297.0,"instagram":0.26,"tiktok":0.0},{"date":"2026-03-13","revenue":222235.0,"facebook":1234.26,"instagram":0.25,"tiktok":0.0},{"date":"2026-03-14","revenue":305475.0,"facebook":1386.98,"instagram":0.43,"tiktok":0.0},{"date":"2026-03-15","revenue":301292.5,"facebook":1482.4,"instagram":0.3,"tiktok":0.0},{"date":"2026-03-16","revenue":191380.0,"facebook":1192.67,"instagram":77.23,"tiktok":0.0},{"date":"2026-03-17","revenue":195310.0,"facebook":952.14,"instagram":296.91,"tiktok":0.0},{"date":"2026-03-18","revenue":196582.5,"facebook":952.26,"instagram":380.33,"tiktok":0.0},{"date":"2026-03-19","revenue":226145.0,"facebook":963.62,"instagram":368.37,"tiktok":0.0},{"date":"2026-03-20","revenue":219615.0,"facebook":1003.19,"instagram":375.97,"tiktok":0.0},{"date":"2026-03-21","revenue":306450.0,"facebook":1027.97,"instagram":380.75,"tiktok":0.0},{"date":"2026-03-22","revenue":292000.0,"facebook":1051.53,"instagram":390.5,"tiktok":0.0},{"date":"2026-03-23","revenue":184180.0,"facebook":987.47,"instagram":365.32,"tiktok":0.0},{"date":"2026-03-24","revenue":176960.0,"facebook":1035.8,"instagram":360.42,"tiktok":0.0},{"date":"2026-03-25","revenue":193992.5,"facebook":1149.9,"instagram":382.01,"tiktok":0.0},{"date":"2026-03-26","revenue":188540.0,"facebook":1226.93,"instagram":379.84,"tiktok":0.0},{"date":"2026-03-27","revenue":270150.0,"facebook":1203.63,"instagram":377.72,"tiktok":0.0},{"date":"2026-03-28","revenue":345970.0,"facebook":1210.29,"instagram":372.46,"tiktok":0.0},{"date":"2026-03-29","revenue":368645.0,"facebook":1369.78,"instagram":409.33,"tiktok":0.0},{"date":"2026-03-30","revenue":254400.0,"facebook":1247.4,"instagram":382.7,"tiktok":0.0},{"date":"2026-03-31","revenue":286932.5,"facebook":1316.84,"instagram":420.9,"tiktok":30.12},{"date":"2026-04-01","revenue":284055.0,"facebook":1173.96,"instagram":391.68,"tiktok":383.69},{"date":"2026-04-02","revenue":193725.0,"facebook":968.94,"instagram":352.93,"tiktok":486.23},{"date":"2026-04-03","revenue":194787.5,"facebook":1082.06,"instagram":366.83,"tiktok":345.99},{"date":"2026-04-04","revenue":271642.5,"facebook":1153.53,"instagram":379.17,"tiktok":348.27},{"date":"2026-04-05","revenue":269320.0,"facebook":1224.01,"instagram":420.37,"tiktok":354.43},{"date":"2026-04-06","revenue":211255.0,"facebook":1151.71,"instagram":387.54,"tiktok":424.96},{"date":"2026-04-07","revenue":143910.0,"facebook":1102.45,"instagram":230.39,"tiktok":360.32},{"date":"2026-04-08","revenue":169430.0,"facebook":1010.48,"instagram":208.54,"tiktok":420.96},{"date":"2026-04-09","revenue":175060.0,"facebook":1133.12,"instagram":207.17,"tiktok":344.51},{"date":"2026-04-10","revenue":202882.5,"facebook":1250.42,"instagram":209.88,"tiktok":432.81},{"date":"2026-04-11","revenue":283322.5,"facebook":1136.01,"instagram":202.13,"tiktok":429.22},{"date":"2026-04-12","revenue":270942.5,"facebook":1236.43,"instagram":252.98,"tiktok":442.2},{"date":"2026-04-13","revenue":280752.5,"facebook":1191.34,"instagram":234.22,"tiktok":400.27},{"date":"2026-04-14","revenue":271455.0,"facebook":1349.88,"instagram":208.59,"tiktok":420.71},{"date":"2026-04-15","revenue":265990.0,"facebook":1192.36,"instagram":169.99,"tiktok":388.13},{"date":"2026-04-16","revenue":185155.0,"facebook":1073.53,"instagram":179.65,"tiktok":394.36},{"date":"2026-04-17","revenue":198970.0,"facebook":1064.15,"instagram":263.62,"tiktok":379.54},{"date":"2026-04-18","revenue":257680.0,"facebook":1188.52,"instagram":295.65,"tiktok":374.79},{"date":"2026-04-19","revenue":267510.0,"facebook":1167.3,"instagram":317.87,"tiktok":410.93},{"date":"2026-04-20","revenue":160400.0,"facebook":1088.05,"instagram":310.02,"tiktok":362.44},{"date":"2026-04-21","revenue":178315.0,"facebook":1185.93,"instagram":421.81,"tiktok":393.47},{"date":"2026-04-22","revenue":179370.0,"facebook":1012.01,"instagram":332.55,"tiktok":452.8},{"date":"2026-04-23","revenue":185017.5,"facebook":1017.56,"instagram":323.18,"tiktok":424.07},{"date":"2026-04-24","revenue":207710.0,"facebook":1027.39,"instagram":317.39,"tiktok":377.25},{"date":"2026-04-25","revenue":267500.0,"facebook":1243.59,"instagram":401.11,"tiktok":371.48},{"date":"2026-04-26","revenue":276580.0,"facebook":1265.91,"instagram":393.77,"tiktok":430.78},{"date":"2026-04-27","revenue":175210.0,"facebook":1146.4,"instagram":352.63,"tiktok":359.18},{"date":"2026-04-28","revenue":181985.0,"facebook":1020.93,"instagram":348.12,"tiktok":312.37},{"date":"2026-04-29","revenue":184800.0,"facebook":1089.53,"instagram":323.42,"tiktok":327.97},{"date":"2026-04-30","revenue":210377.5,"facebook":1046.05,"instagram":378.88,"tiktok":361.96},{"date":"2026-05-01","revenue":280572.5,"facebook":1152.25,"instagram":353.77,"tiktok":427.07},{"date":"2026-05-02","revenue":274440.0,"facebook":1006.73,"instagram":339.41,"tiktok":421.27},{"date":"2026-05-03","revenue":282180.0,"facebook":1084.8,"instagram":426.85,"tiktok":419.11},{"date":"2026-05-04","revenue":227260.0,"facebook":976.08,"instagram":383.31,"tiktok":369.3},{"date":"2026-05-05","revenue":175530.0,"facebook":1126.37,"instagram":292.08,"tiktok":295.47},{"date":"2026-05-06","revenue":173762.5,"facebook":1189.64,"instagram":281.96,"tiktok":0.0},{"date":"2026-05-07","revenue":180915.0,"facebook":1099.72,"instagram":272.1,"tiktok":0.0},{"date":"2026-05-08","revenue":198270.0,"facebook":1062.33,"instagram":258.09,"tiktok":0.0},{"date":"2026-05-09","revenue":275655.0,"facebook":1015.69,"instagram":258.85,"tiktok":0.0},{"date":"2026-05-10","revenue":303790.0,"facebook":1046.14,"instagram":287.53,"tiktok":0.0},{"date":"2026-05-11","revenue":172180.0,"facebook":1090.97,"instagram":278.43,"tiktok":0.0},{"date":"2026-05-12","revenue":180930.0,"facebook":1028.09,"instagram":260.76,"tiktok":0.0},{"date":"2026-05-13","revenue":199787.5,"facebook":987.97,"instagram":265.03,"tiktok":0.0},{"date":"2026-05-14","revenue":193822.5,"facebook":1054.02,"instagram":263.66,"tiktok":0.0},{"date":"2026-05-15","revenue":213430.0,"facebook":1059.69,"instagram":301.16,"tiktok":0.0},{"date":"2026-05-16","revenue":314260.0,"facebook":1100.11,"instagram":318.38,"tiktok":0.0},{"date":"2026-05-17","revenue":316585.0,"facebook":1157.65,"instagram":335.47,"tiktok":0.0},{"date":"2026-05-18","revenue":188380.0,"facebook":1092.17,"instagram":284.69,"tiktok":0.0},{"date":"2026-05-19","revenue":188260.0,"facebook":1195.23,"instagram":284.06,"tiktok":0.0},{"date":"2026-05-20","revenue":199475.0,"facebook":1051.63,"instagram":290.47,"tiktok":0.0},{"date":"2026-05-21","revenue":206580.0,"facebook":956.27,"instagram":348.39,"tiktok":0.0},{"date":"2026-05-22","revenue":227055.0,"facebook":891.72,"instagram":307.23,"tiktok":0.0},{"date":"2026-05-23","revenue":322960.0,"facebook":826.56,"instagram":243.55,"tiktok":0.0},{"date":"2026-05-24","revenue":334230.0,"facebook":1009.12,"instagram":329.68,"tiktok":0.0},{"date":"2026-05-25","revenue":174290.0,"facebook":1002.28,"instagram":278.37,"tiktok":0.0},{"date":"2026-05-26","revenue":195077.5,"facebook":986.11,"instagram":286.2,"tiktok":0.0},{"date":"2026-05-27","revenue":196855.0,"facebook":960.93,"instagram":278.31,"tiktok":0.0},{"date":"2026-05-28","revenue":201765.0,"facebook":905.97,"instagram":279.96,"tiktok":0.0},{"date":"2026-05-29","revenue":208965.0,"facebook":897.08,"instagram":308.56,"tiktok":0.0},{"date":"2026-05-30","revenue":290077.5,"facebook":986.16,"instagram":303.27,"tiktok":0.0},{"date":"2026-05-31","revenue":275587.5,"facebook":1134.14,"instagram":370.41,"tiktok":0.0}];;
+
+const MONTHLY = [
+  {"month":"2026-01","facebook":38198.74,"instagram":751.62,"tiktok":6195.75,"influencer_cost":167738.14,"line_cost":21497.05,"grab_ads":9391.44,"grab_ad_sales":74665.0,"grab_orders":228,"grab_roas":7.95,"total_mkt":243772.74,"revenue":8176175.0,"mkt_ratio":2.98},
+  {"month":"2026-02","facebook":36287.35,"instagram":204.67,"tiktok":4743.44,"influencer_cost":23500.0,"line_cost":19488.81,"grab_ads":10167.18,"grab_ad_sales":128275.0,"grab_orders":341,"grab_roas":12.62,"total_mkt":94391.45,"revenue":7284360.0,"mkt_ratio":1.30},
+  {"month":"2026-03","facebook":36864.42,"instagram":5743.97,"tiktok":30.12,"influencer_cost":76244.27,"line_cost":18600.92,"grab_ads":20504.37,"grab_ad_sales":241814.0,"grab_orders":647,"grab_roas":11.79,"total_mkt":157988.07,"revenue":7651632.5,"mkt_ratio":2.07},
+  {"month":"2026-04","facebook":33993.55,"instagram":9182.08,"tiktok":11716.09,"influencer_cost":99450.0,"line_cost":14219.85,"grab_ads":22648.98,"grab_ad_sales":241985.0,"grab_orders":682,"grab_roas":10.68,"total_mkt":191210.55,"revenue":6605110.0,"mkt_ratio":2.89},
+  {"month":"2026-05","facebook":32133.62,"instagram":9369.98,"tiktok":1932.22,"influencer_cost":35500.0,"line_cost":7809.24,"grab_ads":26132.98,"grab_ad_sales":343902.0,"grab_orders":946,"grab_roas":13.16,"total_mkt":112877.04,"revenue":7172927.5,"mkt_ratio":1.57},
+];;
+
+const BRANCH = [{"month":"2026-01-01","Central World":1786747.5,"The Circle Ratchapruk":2655945.0,"The Market Place Thonglor":896000.0,"ลาซาล":2837482.5,"Central Ladprao":0},{"month":"2026-02-01","Central World":1734057.5,"The Circle Ratchapruk":2318837.5,"The Market Place Thonglor":1029907.5,"ลาซาล":2201557.5,"Central Ladprao":0},{"month":"2026-03-01","Central World":1835967.5,"The Circle Ratchapruk":2236712.5,"The Market Place Thonglor":1056162.5,"ลาซาล":2152365.0,"Central Ladprao":370425.0},{"month":"2026-04-01","Central World":1710982.5,"The Circle Ratchapruk":1939617.5,"The Market Place Thonglor":945930.0,"ลาซาล":1895185.0,"Central Ladprao":113395.0},{"month":"2026-05-01","Central World":2078102.5,"The Circle Ratchapruk":1926800.0,"The Market Place Thonglor":1058347.5,"ลาซาล":2109677.5,"Central Ladprao":0}];
+
+const CHANNEL_DAILY = [{"d":"2026-01-01","w":253550.0,"l":16395.0,"g":5820.0,"s":0.0},{"d":"2026-01-02","w":203130.0,"l":12250.0,"g":4295.0,"s":0.0},{"d":"2026-01-03","w":279112.0,"l":25390.0,"g":17505.0,"s":0.0},{"d":"2026-01-04","w":280795.0,"l":27005.0,"g":21125.0,"s":0.0},{"d":"2026-01-05","w":152682.0,"l":52975.0,"g":23980.0,"s":0.0},{"d":"2026-01-06","w":162280.0,"l":44070.0,"g":12215.0,"s":0.0},{"d":"2026-01-07","w":163125.0,"l":45865.0,"g":16305.0,"s":0.0},{"d":"2026-01-08","w":184265.0,"l":37755.0,"g":16275.0,"s":0.0},{"d":"2026-01-09","w":184595.0,"l":41305.0,"g":20675.0,"s":0.0},{"d":"2026-01-10","w":267385.0,"l":24765.0,"g":9710.0,"s":0.0},{"d":"2026-01-11","w":257260.0,"l":27190.0,"g":9170.0,"s":0.0},{"d":"2026-01-12","w":157665.0,"l":45260.0,"g":25780.0,"s":0.0},{"d":"2026-01-13","w":143750.0,"l":43430.0,"g":24115.0,"s":0.0},{"d":"2026-01-14","w":167050.0,"l":50370.0,"g":15390.0,"s":0.0},{"d":"2026-01-15","w":184585.0,"l":45990.0,"g":17050.0,"s":0.0},{"d":"2026-01-16","w":193430.0,"l":40115.0,"g":19810.0,"s":0.0},{"d":"2026-01-17","w":279455.0,"l":26700.0,"g":20785.0,"s":0.0},{"d":"2026-01-18","w":270350.0,"l":29585.0,"g":16620.0,"s":0.0},{"d":"2026-01-19","w":157095.0,"l":40495.0,"g":19325.0,"s":0.0},{"d":"2026-01-20","w":142230.0,"l":44755.0,"g":26115.0,"s":0.0},{"d":"2026-01-21","w":157482.0,"l":30400.0,"g":27315.0,"s":0.0},{"d":"2026-01-22","w":180232.0,"l":36510.0,"g":21080.0,"s":0.0},{"d":"2026-01-23","w":169552.0,"l":47555.0,"g":40685.0,"s":0.0},{"d":"2026-01-24","w":282975.0,"l":27625.0,"g":29325.0,"s":0.0},{"d":"2026-01-25","w":285588.0,"l":27850.0,"g":22375.0,"s":0.0},{"d":"2026-01-26","w":159828.0,"l":53170.0,"g":41850.0,"s":0.0},{"d":"2026-01-27","w":168500.0,"l":43975.0,"g":45425.0,"s":0.0},{"d":"2026-01-28","w":160170.0,"l":41765.0,"g":35180.0,"s":0.0},{"d":"2026-01-29","w":203925.0,"l":31565.0,"g":42520.0,"s":0.0},{"d":"2026-01-30","w":197598.0,"l":35380.0,"g":39675.0,"s":0.0},{"d":"2026-01-31","w":275455.0,"l":30900.0,"g":35225.0,"s":0.0},{"d":"2026-02-01","w":293538.0,"l":20410.0,"g":24595.0,"s":0.0},{"d":"2026-02-02","w":161245.0,"l":37640.0,"g":42005.0,"s":0.0},{"d":"2026-02-03","w":164205.0,"l":37980.0,"g":43445.0,"s":0.0},{"d":"2026-02-04","w":171345.0,"l":28945.0,"g":38770.0,"s":0.0},{"d":"2026-02-05","w":185120.0,"l":24675.0,"g":35685.0,"s":0.0},{"d":"2026-02-06","w":218510.0,"l":47050.0,"g":36370.0,"s":0.0},{"d":"2026-02-07","w":272585.0,"l":30415.0,"g":39675.0,"s":0.0},{"d":"2026-02-08","w":294520.0,"l":19275.0,"g":22930.0,"s":0.0},{"d":"2026-02-09","w":149730.0,"l":34725.0,"g":33145.0,"s":0.0},{"d":"2026-02-10","w":169860.0,"l":30535.0,"g":32765.0,"s":0.0},{"d":"2026-02-11","w":158902.0,"l":32690.0,"g":42195.0,"s":0.0},{"d":"2026-02-12","w":163900.0,"l":39415.0,"g":42930.0,"s":0.0},{"d":"2026-02-13","w":158750.0,"l":32405.0,"g":44915.0,"s":0.0},{"d":"2026-02-14","w":263835.0,"l":29250.0,"g":31620.0,"s":0.0},{"d":"2026-02-15","w":229085.0,"l":27765.0,"g":39840.0,"s":0.0},{"d":"2026-02-16","w":116922.0,"l":20235.0,"g":27840.0,"s":0.0},{"d":"2026-02-17","w":163225.0,"l":25935.0,"g":35225.0,"s":0.0},{"d":"2026-02-18","w":144365.0,"l":16650.0,"g":38960.0,"s":0.0},{"d":"2026-02-19","w":144630.0,"l":30165.0,"g":33240.0,"s":0.0},{"d":"2026-02-20","w":188800.0,"l":30295.0,"g":40425.0,"s":0.0},{"d":"2026-02-21","w":260235.0,"l":28695.0,"g":28360.0,"s":0.0},{"d":"2026-02-22","w":283665.0,"l":25890.0,"g":35435.0,"s":0.0},{"d":"2026-02-23","w":148060.0,"l":27930.0,"g":37220.0,"s":0.0},{"d":"2026-02-24","w":147320.0,"l":28630.0,"g":38175.0,"s":0.0},{"d":"2026-02-25","w":149605.0,"l":24080.0,"g":40395.0,"s":0.0},{"d":"2026-02-26","w":170220.0,"l":28480.0,"g":30980.0,"s":0.0},{"d":"2026-02-27","w":197452.0,"l":36110.0,"g":37720.0,"s":0.0},{"d":"2026-02-28","w":277865.0,"l":38745.0,"g":26990.0,"s":0.0},{"d":"2026-03-01","w":262812.0,"l":24010.0,"g":41780.0,"s":0.0},{"d":"2026-03-02","w":155450.0,"l":27755.0,"g":35160.0,"s":0.0},{"d":"2026-03-03","w":229745.0,"l":36130.0,"g":27575.0,"s":0.0},{"d":"2026-03-04","w":136720.0,"l":29715.0,"g":41475.0,"s":0.0},{"d":"2026-03-05","w":142310.0,"l":27855.0,"g":35310.0,"s":0.0},{"d":"2026-03-06","w":177515.0,"l":28995.0,"g":38335.0,"s":0.0},{"d":"2026-03-07","w":251810.0,"l":25835.0,"g":31645.0,"s":0.0},{"d":"2026-03-08","w":256520.0,"l":23155.0,"g":29010.0,"s":0.0},{"d":"2026-03-09","w":144050.0,"l":26820.0,"g":32505.0,"s":0.0},{"d":"2026-03-10","w":149745.0,"l":31965.0,"g":34630.0,"s":0.0},{"d":"2026-03-11","w":119435.0,"l":35745.0,"g":35445.0,"s":0.0},{"d":"2026-03-12","w":124355.0,"l":36990.0,"g":37070.0,"s":0.0},{"d":"2026-03-13","w":160105.0,"l":25150.0,"g":36980.0,"s":0.0},{"d":"2026-03-14","w":254125.0,"l":23625.0,"g":27725.0,"s":0.0},{"d":"2026-03-15","w":247068.0,"l":25070.0,"g":29155.0,"s":0.0},{"d":"2026-03-16","w":140035.0,"l":21185.0,"g":30160.0,"s":0.0},{"d":"2026-03-17","w":148635.0,"l":17190.0,"g":29485.0,"s":0.0},{"d":"2026-03-18","w":126442.0,"l":30005.0,"g":40135.0,"s":0.0},{"d":"2026-03-19","w":136305.0,"l":51165.0,"g":38675.0,"s":0.0},{"d":"2026-03-20","w":146205.0,"l":37085.0,"g":36325.0,"s":0.0},{"d":"2026-03-21","w":242610.0,"l":34305.0,"g":29535.0,"s":0.0},{"d":"2026-03-22","w":243630.0,"l":21520.0,"g":26850.0,"s":0.0},{"d":"2026-03-23","w":122460.0,"l":20765.0,"g":40955.0,"s":0.0},{"d":"2026-03-24","w":120835.0,"l":28185.0,"g":27940.0,"s":0.0},{"d":"2026-03-25","w":133952.0,"l":20765.0,"g":39275.0,"s":0.0},{"d":"2026-03-26","w":124800.0,"l":27870.0,"g":35870.0,"s":0.0},{"d":"2026-03-27","w":202960.0,"l":29980.0,"g":37210.0,"s":0.0},{"d":"2026-03-28","w":285945.0,"l":22055.0,"g":37970.0,"s":0.0},{"d":"2026-03-29","w":307610.0,"l":30340.0,"g":30695.0,"s":0.0},{"d":"2026-03-30","w":192010.0,"l":27915.0,"g":34475.0,"s":0.0},{"d":"2026-03-31","w":216988.0,"l":36400.0,"g":33545.0,"s":0.0},{"d":"2026-04-01","w":224180.0,"l":30020.0,"g":29715.0,"s":140.0},{"d":"2026-04-02","w":136835.0,"l":21045.0,"g":35675.0,"s":170.0},{"d":"2026-04-03","w":136318.0,"l":31005.0,"g":27465.0,"s":0.0},{"d":"2026-04-04","w":222758.0,"l":21325.0,"g":27335.0,"s":225.0},{"d":"2026-04-05","w":225310.0,"l":22160.0,"g":21765.0,"s":85.0},{"d":"2026-04-06","w":160545.0,"l":21030.0,"g":29560.0,"s":120.0},{"d":"2026-04-07","w":94860.0,"l":27690.0,"g":21135.0,"s":225.0},{"d":"2026-04-08","w":109315.0,"l":28350.0,"g":31475.0,"s":290.0},{"d":"2026-04-09","w":119005.0,"l":22155.0,"g":33650.0,"s":250.0},{"d":"2026-04-10","w":125762.0,"l":33845.0,"g":41500.0,"s":1775.0},{"d":"2026-04-11","w":227618.0,"l":27615.0,"g":26920.0,"s":1170.0},{"d":"2026-04-12","w":213642.0,"l":30590.0,"g":26235.0,"s":475.0},{"d":"2026-04-13","w":234072.0,"l":26965.0,"g":18845.0,"s":870.0},{"d":"2026-04-14","w":223965.0,"l":22325.0,"g":24145.0,"s":1020.0},{"d":"2026-04-15","w":236910.0,"l":15255.0,"g":13355.0,"s":470.0},{"d":"2026-04-16","w":128270.0,"l":27020.0,"g":29000.0,"s":865.0},{"d":"2026-04-17","w":155725.0,"l":19515.0,"g":23410.0,"s":320.0},{"d":"2026-04-18","w":205515.0,"l":25320.0,"g":26115.0,"s":730.0},{"d":"2026-04-19","w":217230.0,"l":20790.0,"g":29245.0,"s":245.0},{"d":"2026-04-20","w":98540.0,"l":31215.0,"g":29455.0,"s":1190.0},{"d":"2026-04-21","w":115520.0,"l":30770.0,"g":30165.0,"s":1860.0},{"d":"2026-04-22","w":115060.0,"l":33895.0,"g":29945.0,"s":470.0},{"d":"2026-04-23","w":126812.0,"l":22990.0,"g":34125.0,"s":1090.0},{"d":"2026-04-24","w":136530.0,"l":31680.0,"g":38390.0,"s":1110.0},{"d":"2026-04-25","w":211060.0,"l":28985.0,"g":27240.0,"s":215.0},{"d":"2026-04-26","w":225980.0,"l":22145.0,"g":26995.0,"s":1460.0},{"d":"2026-04-27","w":117025.0,"l":25795.0,"g":31450.0,"s":940.0},{"d":"2026-04-28","w":121320.0,"l":26505.0,"g":31455.0,"s":2705.0},{"d":"2026-04-29","w":121500.0,"l":26075.0,"g":34195.0,"s":3030.0},{"d":"2026-04-30","w":144102.0,"l":32015.0,"g":33240.0,"s":1020.0},{"d":"2026-05-01","w":226878.0,"l":23505.0,"g":27965.0,"s":2225.0},{"d":"2026-05-02","w":217460.0,"l":25500.0,"g":28875.0,"s":2605.0},{"d":"2026-05-03","w":228615.0,"l":17170.0,"g":34320.0,"s":2075.0},{"d":"2026-05-04","w":177450.0,"l":19365.0,"g":28780.0,"s":1665.0},{"d":"2026-05-05","w":115260.0,"l":23890.0,"g":32815.0,"s":3565.0},{"d":"2026-05-06","w":113928.0,"l":20605.0,"g":37995.0,"s":1235.0},{"d":"2026-05-07","w":114960.0,"l":26195.0,"g":37395.0,"s":2365.0},{"d":"2026-05-08","w":131525.0,"l":20470.0,"g":44900.0,"s":1375.0},{"d":"2026-05-09","w":211405.0,"l":30325.0,"g":31870.0,"s":2055.0},{"d":"2026-05-10","w":235395.0,"l":27840.0,"g":37535.0,"s":3020.0},{"d":"2026-05-11","w":107365.0,"l":31750.0,"g":31590.0,"s":1475.0},{"d":"2026-05-12","w":121915.0,"l":21330.0,"g":36010.0,"s":1675.0},{"d":"2026-05-13","w":143348.0,"l":18210.0,"g":35280.0,"s":2950.0},{"d":"2026-05-14","w":128912.0,"l":25500.0,"g":36495.0,"s":2915.0},{"d":"2026-05-15","w":145950.0,"l":30470.0,"g":34995.0,"s":2015.0},{"d":"2026-05-16","w":252625.0,"l":24925.0,"g":32835.0,"s":3875.0},{"d":"2026-05-17","w":249590.0,"l":22045.0,"g":40880.0,"s":4070.0},{"d":"2026-05-18","w":112565.0,"l":25900.0,"g":48205.0,"s":1710.0},{"d":"2026-05-19","w":127940.0,"l":24390.0,"g":34900.0,"s":1030.0},{"d":"2026-05-20","w":121060.0,"l":30885.0,"g":43115.0,"s":4415.0},{"d":"2026-05-21","w":131895.0,"l":23805.0,"g":47615.0,"s":3265.0},{"d":"2026-05-22","w":141895.0,"l":25810.0,"g":54285.0,"s":5065.0},{"d":"2026-05-23","w":250705.0,"l":28625.0,"g":41640.0,"s":1990.0},{"d":"2026-05-24","w":263670.0,"l":28055.0,"g":39055.0,"s":3450.0},{"d":"2026-05-25","w":100520.0,"l":25010.0,"g":44775.0,"s":3985.0},{"d":"2026-05-26","w":125948.0,"l":19900.0,"g":46990.0,"s":2240.0},{"d":"2026-05-27","w":128110.0,"l":22905.0,"g":43740.0,"s":2100.0},{"d":"2026-05-28","w":132805.0,"l":22110.0,"g":45155.0,"s":1695.0},{"d":"2026-05-29","w":130495.0,"l":32670.0,"g":43950.0,"s":1850.0},{"d":"2026-05-30","w":205362.0,"l":26660.0,"g":54405.0,"s":3650.0},{"d":"2026-05-31","w":225342.0,"l":23700.0,"g":22860.0,"s":3685.0}];
+const CHANNEL_COLORS = {walkin:'#f4a742',lineman:'#00B900',grab:'#00b4d8',shopee:'#f97316'};
+const CHANNEL_LABELS = {walkin:'Walk-in',lineman:'LINE MAN',grab:'Grab',shopee:'ShopeeFood'};
+const CH_KEYS = ['walkin','lineman','grab','shopee'];
+const CH_MAP = {walkin:'w',lineman:'l',grab:'g',shopee:'s'};
+
+const GRAB_BRANCH_MONTHLY = [{"month":"2026-01-01","branch":"Lasalle","spend":9391.44,"sales":74665.0,"orders":228,"roas":7.95},{"month":"2026-02-01","branch":"Lasalle","spend":8510.14,"sales":97255.0,"orders":260,"roas":11.43},{"month":"2026-02-01","branch":"Thonglor","spend":1657.04,"sales":31020.0,"orders":81,"roas":18.72},{"month":"2026-03-01","branch":"CTW","spend":3121.64,"sales":25385.0,"orders":73,"roas":8.13},{"month":"2026-03-01","branch":"Lasalle","spend":9449.03,"sales":88785.0,"orders":259,"roas":9.4},{"month":"2026-03-01","branch":"The Circle","spend":3214.0,"sales":29810.0,"orders":83,"roas":9.28},{"month":"2026-03-01","branch":"Thonglor","spend":4719.7,"sales":97834.0,"orders":232,"roas":20.73},{"month":"2026-04-01","branch":"CTW","spend":4402.09,"sales":41298.0,"orders":99,"roas":9.38},{"month":"2026-04-01","branch":"Lasalle","spend":9172.34,"sales":79295.0,"orders":243,"roas":8.65},{"month":"2026-04-01","branch":"The Circle","spend":4532.31,"sales":35812.0,"orders":107,"roas":7.9},{"month":"2026-04-01","branch":"Thonglor","spend":4542.24,"sales":85580.0,"orders":233,"roas":18.84},{"month":"2026-05-01","branch":"CTW","spend":4637.69,"sales":57540.0,"orders":151,"roas":12.41},{"month":"2026-05-01","branch":"Lasalle","spend":12121.8,"sales":145638.0,"orders":407,"roas":12.01},{"month":"2026-05-01","branch":"The Circle","spend":4698.15,"sales":47624.0,"orders":140,"roas":10.14},{"month":"2026-05-01","branch":"Thonglor","spend":4675.34,"sales":93100.0,"orders":248,"roas":19.91}];
+const GRAB_BRANCHES = ['Lasalle','Thonglor','CTW','The Circle'];
+const GRAB_BRANCH_COLORS = {Lasalle:'#f59e0b',Thonglor:'#ec4899',CTW:'#3b82f6','The Circle':'#10b981'};
+
+const BRANCHES = ['ลาซาล','The Circle Ratchapruk','Central World','The Market Place Thonglor','Central Ladprao'];
+const BRANCH_COLORS = {'ลาซาล':'#f59e0b','The Circle Ratchapruk':'#10b981','Central World':'#3b82f6','The Market Place Thonglor':'#ec4899','Central Ladprao':'#8b5cf6'};
+const MONTH_LABELS = {'2026-01':'ม.ค.','2026-02':'ก.พ.','2026-03':'มี.ค.','2026-04':'เม.ย.','2026-05':'พ.ค.'};
+
+// ═══════════════ STATE ═══════════════
+let currentView = 'monthly';
+let currentMonth = 'all';
+let mainChart = null, donutChart = null;
+
+// ═══════════════ UTILS ═══════════════
+const fmt = (n,d=0) => n>=1e6?'฿'+(n/1e6).toFixed(2)+'M':n>=1e3?'฿'+(n/1e3).toFixed(1)+'K':'฿'+n.toFixed(d);
+const fmtFull = n => '฿'+Math.round(n).toLocaleString('th-TH');
+
+// ═══════════════ KPIs ═══════════════
+function buildKPIs() {
+  const filtered = currentMonth === 'all' ? MONTHLY : MONTHLY.filter(d => d.month === currentMonth);
+  const totalFB   = filtered.reduce((s,d)=>s+d.facebook,0);
+  const totalIG   = filtered.reduce((s,d)=>s+d.instagram,0);
+  const totalTT   = filtered.reduce((s,d)=>s+(d.tiktok||0),0);
+  const totalKOL  = filtered.reduce((s,d)=>s+d.influencer_cost,0);
+  const totalLine    = filtered.reduce((s,d)=>s+(d.line_cost||0),0);
+  const totalGrabAds = filtered.reduce((s,d)=>s+(d.grab_ads||0),0);
+  const totalMKT  = filtered.reduce((s,d)=>s+d.total_mkt,0);
+  const totalRev  = filtered.reduce((s,d)=>s+d.revenue,0);
+  const ratio     = totalRev>0 ? totalMKT/totalRev*100 : 0;
+  const totalGrabOrders = filtered.reduce((s,d)=>s+(d.grab_orders||0),0);
+  const totalGrabSales  = filtered.reduce((s,d)=>s+(d.grab_ad_sales||0),0);
+  const avgGrabROAS = totalGrabAds>0?(totalGrabSales/totalGrabAds).toFixed(2):0;
+
+  const cards = [
+    {label:'Total MKT Spending', value:fmt(totalMKT), sub:'FB + IG + TikTok + KOL + Line + Grab Ads', color:'var(--accent)', badge:{cls:'badge-up',text:'ทั้งหมด'}},
+    {label:'Facebook Ads',       value:fmt(totalFB),  sub:`${(totalFB/totalMKT*100).toFixed(1)}% ของ Total MKT`, color:'var(--fb)', badge:null},
+    {label:'Instagram Ads',      value:fmt(totalIG),  sub:`${(totalIG/totalMKT*100).toFixed(1)}% ของ Total MKT`, color:'var(--ig)', badge:null},
+    {label:'TikTok Ads',         value:fmt(totalTT),  sub:`${(totalTT/totalMKT*100).toFixed(1)}% ของ Total MKT`, color:'var(--tiktok)', badge:null},
+    {label:'Influencer / KOL',   value:fmt(totalKOL), sub:`${(totalKOL/totalMKT*100).toFixed(1)}% ของ Total MKT`, color:'var(--kol)', badge:null},
+    {label:'Line OA',            value:fmt(totalLine),sub:`${(totalLine/totalMKT*100).toFixed(1)}% ของ Total MKT`, color:'var(--line)', badge:null},
+    {label:'Grab Ads',           value:fmt(totalGrabAds), sub:`ROAS ${avgGrabROAS}x · ${totalGrabOrders.toLocaleString()} orders`, color:'var(--grab-ads)', badge:null},
+    {label:'Revenue (All Branches)', value:fmt(totalRev), sub:`MKT Ratio ${ratio.toFixed(2)}% ของยอดขาย`,
+      color:'var(--revenue)',
+      badge:{cls:ratio<3?'badge-up':'badge-down', text:`${ratio.toFixed(2)}% Spend Ratio`}
+    },
+  ];
+
+  document.getElementById('kpi-grid').innerHTML = cards.map(c=>`
+    <div class="kpi-card" style="--accent-color:${c.color}">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-value" style="color:${c.color}">${c.value}</div>
+      <div class="kpi-sub">${c.sub}</div>
+      ${c.badge?`<div class="kpi-badge ${c.badge.cls}">${c.badge.text}</div>`:''}
+    </div>`).join('');
+}
+
+// ═══════════════ MAIN CHART ═══════════════
+function buildMainChart() {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (mainChart) mainChart.destroy();
+
+  let labels, fbData, igData, ttData, kolData, lineData, grabAdsData, revData;
+
+  if (currentView === 'monthly') {
+    const filt = currentMonth==='all' ? MONTHLY : MONTHLY.filter(d=>d.month===currentMonth);
+    labels      = filt.map(d => MONTH_LABELS[d.month]||d.month);
+    fbData      = filt.map(d => d.facebook);
+    igData      = filt.map(d => d.instagram);
+    ttData      = filt.map(d => d.tiktok||0);
+    kolData     = filt.map(d => d.influencer_cost);
+    lineData    = filt.map(d => d.line_cost||0);
+    grabAdsData = filt.map(d => d.grab_ads||0);
+    revData     = filt.map(d => d.revenue);
+    document.getElementById('main-chart-title').textContent = 'MKT Spending vs ยอดขาย (รายเดือน)';
+    document.getElementById('kol-leg').style.display = '';
+    document.getElementById('line-leg').style.display = '';
+    document.getElementById('main-chart-inner').style.minWidth = '';
+  } else {
+    const filt = currentMonth==='all' ? DAILY : DAILY.filter(d=>d.date.startsWith(currentMonth));
+    labels      = filt.map(d=>d.date.slice(5));
+    fbData      = filt.map(d=>d.facebook);
+    igData      = filt.map(d=>d.instagram);
+    ttData      = filt.map(d=>d.tiktok||0);
+    kolData     = null;
+    lineData    = null;
+    grabAdsData = null;
+    revData     = filt.map(d=>d.revenue);
+    document.getElementById('main-chart-title').textContent = 'Daily MKT Spending vs ยอดขาย';
+    document.getElementById('kol-leg').style.display = 'none';
+    document.getElementById('line-leg').style.display = 'none';
+    document.getElementById('main-chart-inner').style.minWidth = Math.max(900,filt.length*16)+'px';
+  }
+
+  const datasets = [
+    {label:'Facebook Ads', data:fbData, backgroundColor:'rgba(24,119,242,0.85)', stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false},
+    {label:'Instagram Ads', data:igData, backgroundColor:'rgba(225,48,108,0.85)', stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false},
+    {label:'TikTok Ads', data:ttData, backgroundColor:'rgba(255,0,80,0.85)', stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false},
+  ];
+  if (kolData)     datasets.push({label:'Influencer',  data:kolData,     backgroundColor:'rgba(167,139,250,0.85)', stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false});
+  if (lineData)    datasets.push({label:'Line OA',     data:lineData,    backgroundColor:'rgba(0,185,0,0.85)',     stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false});
+  if (grabAdsData) datasets.push({label:'Grab Ads',    data:grabAdsData, backgroundColor:'rgba(0,200,83,0.85)',    stack:'s', yAxisID:'y', borderRadius:3, borderSkipped:false});
+  datasets.push({label:'Revenue', data:revData, type:'line', yAxisID:'y2', borderColor:'#34d399', backgroundColor:'rgba(52,211,153,0.07)', borderWidth:2.5, pointRadius:currentView==='monthly'?5:2, pointBackgroundColor:'#34d399', fill:true, tension:0.35, stack:undefined});
+
+  mainChart = new Chart(ctx, {
+    type:'bar', data:{labels, datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(20,23,34,0.97)', borderColor:'#2e334d', borderWidth:1,
+          titleColor:'#e8eaf0', bodyColor:'#8892a4', padding:12,
+          callbacks:{label:ctx=>{
+            const v=ctx.raw;
+            return ctx.dataset.label==='Revenue'?` Revenue: ${fmtFull(v)}`:` ${ctx.dataset.label}: ${fmtFull(v)}`;
+          }}
+        }
+      },
+      scales:{
+        x:{stacked:true, grid:{color:'rgba(46,51,77,0.4)'}, ticks:{color:'#8892a4',font:{size:11}}},
+        y:{stacked:true, position:'left', grid:{color:'rgba(46,51,77,0.4)'},
+           ticks:{color:'#8892a4',font:{size:11},callback:v=>fmt(v)},
+           title:{display:true,text:'MKT Spending (฿)',color:'#8892a4',font:{size:10}}},
+        y2:{position:'right', grid:{drawOnChartArea:false},
+            ticks:{color:'#34d399',font:{size:11},callback:v=>fmt(v)},
+            title:{display:true,text:'Revenue (฿)',color:'#34d399',font:{size:10}}}
+      }
+    }
+  });
+}
+
+// ═══════════════ DONUT ═══════════════
+function buildDonut() {
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+  const filt = currentMonth==='all' ? MONTHLY : MONTHLY.filter(d=>d.month===currentMonth);
+  const fb   = filt.reduce((s,d)=>s+d.facebook,0);
+  const ig   = filt.reduce((s,d)=>s+d.instagram,0);
+  const tt   = filt.reduce((s,d)=>s+(d.tiktok||0),0);
+  const kol  = filt.reduce((s,d)=>s+d.influencer_cost,0);
+  const line = filt.reduce((s,d)=>s+(d.line_cost||0),0);
+  const grab = filt.reduce((s,d)=>s+(d.grab_ads||0),0);
+  const tot  = fb+ig+tt+kol+line+grab;
+  document.getElementById('donut-total').textContent = fmt(tot);
+  document.getElementById('donut-period').textContent = currentMonth==='all'?'สะสม ม.ค.–พ.ค. 2569':'เดือน '+(MONTH_LABELS[currentMonth]||currentMonth);
+
+  donutChart = new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['Facebook Ads','Instagram Ads','TikTok Ads','Influencer','Line OA','Grab Ads'],
+      datasets:[{data:[fb,ig,tt,kol,line,grab],backgroundColor:['#1877f2','#e1306c','#ff0050','#a78bfa','#00B900','#00c853'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(20,23,34,0.97)',borderColor:'#2e334d',borderWidth:1,
+        callbacks:{label:ctx=>` ${ctx.label}: ${fmtFull(ctx.raw)} (${(ctx.raw/tot*100).toFixed(1)}%)`}}}}
+  });
+
+  const items=[{label:'Facebook Ads',value:fb,color:'#1877f2'},{label:'Instagram Ads',value:ig,color:'#e1306c'},{label:'TikTok Ads',value:tt,color:'#ff0050'},{label:'Influencer',value:kol,color:'#a78bfa'},{label:'Line OA',value:line,color:'#00B900'},{label:'Grab Ads',value:grab,color:'#00c853'}];
+  document.getElementById('donut-legend').innerHTML = items.map(i=>`
+    <div class="donut-legend-item">
+      <div class="donut-legend-left"><div class="donut-legend-bar" style="background:${i.color}"></div><span style="color:var(--muted)">${i.label}</span></div>
+      <div><span class="donut-legend-val">${fmt(i.value)}</span> <span style="color:var(--muted);font-size:10px">${(i.value/tot*100).toFixed(1)}%</span></div>
+    </div>`).join('');
+}
+
+// ═══════════════ BRANCH CHART ═══════════════
+let branchChartInst = null;
+let branchActive;
+
+function initBranchActive() { if (!branchActive) branchActive = new Set(BRANCHES); }
+
+function buildBranchChips() {
+  initBranchActive();
+  document.getElementById('branch-filter-chips').innerHTML = BRANCHES.map(b=>`
+    <button onclick="toggleBranch('${b.replace(/'/g,"\\'")}')" style="
+      padding:4px 10px;border-radius:99px;border:1.5px solid ${BRANCH_COLORS[b]};
+      background:${branchActive.has(b)?BRANCH_COLORS[b]+'33':'transparent'};
+      color:${branchActive.has(b)?BRANCH_COLORS[b]:'#8892a4'};
+      font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;">
+      ${b}
+    </button>`).join('');
+}
+
+function toggleBranch(b) {
+  if (branchActive.has(b) && branchActive.size===1) return;
+  branchActive.has(b) ? branchActive.delete(b) : branchActive.add(b);
+  buildBranchChips();
+  buildBranchBars();
+}
+
+function buildBranchBars() {
+  initBranchActive();
+  const months  = ['2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01'];
+  const mLabels = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'];
+  const isSingle = currentMonth !== 'all';
+  const chartMonths = isSingle ? [currentMonth] : months;
+  const chartLabels = isSingle ? [MONTH_LABELS[currentMonth.slice(0,7)]||currentMonth] : mLabels;
+  const activeBr = BRANCHES.filter(b=>branchActive.has(b));
+
+  document.getElementById('branch-period').textContent = currentMonth==='all'?'สะสม ม.ค.–พ.ค. 2569':'เดือน '+(MONTH_LABELS[currentMonth.slice(0,7)]||MONTH_LABELS[currentMonth]||currentMonth);
+
+  // stacked bar chart
+  const ctx = document.getElementById('branchChart').getContext('2d');
+  if (branchChartInst) branchChartInst.destroy();
+  branchChartInst = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: chartLabels,
+      datasets: activeBr.map(b=>({
+        label: b,
+        data: chartMonths.map(m=>{ const row=BRANCH.find(d=>d.month===m); return row?(row[b]||0):0; }),
+        backgroundColor: BRANCH_COLORS[b]+'cc',
+        borderColor: BRANCH_COLORS[b],
+        borderWidth:0,
+        borderRadius:4, borderSkipped:false,
+        stack:'s'
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(20,23,34,0.97)',borderColor:'#2e334d',borderWidth:1,
+          titleColor:'#e8eaf0',bodyColor:'#8892a4',padding:12,
+          callbacks:{
+            label:c=>` ${c.dataset.label}: ${fmt(c.raw)}`,
+            footer: items => ` รวม: ${fmt(items.reduce((s,i)=>s+i.raw,0))}`
+          }
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#8892a4'}},
+        y:{stacked:true,grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#8892a4',callback:v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v}}
+      }
+    }
+  });
+
+  // summary bars (totals across shown data)
+  const allTotals = {};
+  BRANCHES.forEach(b=>{ const rows=isSingle?BRANCH.filter(d=>d.month===currentMonth):BRANCH; allTotals[b]=rows.reduce((s,d)=>s+(d[b]||0),0); });
+  const grandTotal = BRANCHES.reduce((s,b)=>s+allTotals[b],0);
+  const maxVal = Math.max(...BRANCHES.map(b=>allTotals[b]));
+
+  document.getElementById('branch-bars').innerHTML = BRANCHES
+    .sort((a,b)=>allTotals[b]-allTotals[a])
+    .map(b=>{
+      const isOn = branchActive.has(b);
+      return `
+      <div onclick="toggleBranch('${b.replace(/'/g,"\\'")}')" style="cursor:pointer;opacity:${isOn?1:0.35};transition:opacity .2s;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <span style="font-size:12px;font-weight:700;color:${BRANCH_COLORS[b]}">${b}</span>
+          <span style="font-size:11px;color:var(--muted)">${fmt(allTotals[b])} <span style="color:${BRANCH_COLORS[b]};font-weight:700">${grandTotal>0?(allTotals[b]/grandTotal*100).toFixed(1):0}%</span></span>
+        </div>
+        <div style="height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:${maxVal>0?(allTotals[b]/maxVal*100).toFixed(1):0}%;background:${BRANCH_COLORS[b]};border-radius:99px;"></div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+// ═══════════════ TABLE ═══════════════
+function buildTable() {
+  const maxR = Math.max(...MONTHLY.map(d=>d.mkt_ratio));
+  document.getElementById('table-body').innerHTML = MONTHLY.map(d=>`
+    <tr>
+      <td>${MONTH_LABELS[d.month]||d.month}</td>
+      <td style="color:var(--fb)">${fmt(d.facebook)}</td>
+      <td style="color:var(--ig)">${fmt(d.instagram)}</td>
+      <td style="color:var(--tiktok)">${fmt(d.tiktok||0)}</td>
+      <td style="color:var(--kol)">${fmt(d.influencer_cost)}</td>
+      <td style="color:var(--line)">${fmt(d.line_cost||0)}</td>
+      <td style="color:var(--grab-ads)">${fmt(d.grab_ads||0)}</td>
+      <td style="color:var(--revenue)">${fmt(d.revenue)}</td>
+      <td>
+        <div class="ratio-bar-wrap">
+          <div class="ratio-bar" style="width:${(d.mkt_ratio/maxR*55).toFixed(0)}px"></div>
+          <span style="color:${d.mkt_ratio>3?'var(--danger)':'var(--accent)'};font-weight:700">${d.mkt_ratio.toFixed(2)}%</span>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+// ═══════════════ CONTROLS ═══════════════
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-monthly').classList.toggle('active', v==='monthly');
+  document.getElementById('btn-daily').classList.toggle('active',   v==='daily');
+  document.getElementById('filter-bar-wrap').style.display = v==='daily' ? '' : 'none';
+  renderAll();
+}
+function setMonth(m, el) {
+  currentMonth = m;
+  document.querySelectorAll('.month-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+// ═══════════════ CHANNEL SECTION ═══════════════
+let channelChartInst = null;
+let chGran = 'month';
+let chActive = new Set(['walkin','lineman','grab','shopee']);
+
+function setChGran(g) {
+  chGran = g;
+  document.querySelectorAll('#ch-gran-toggle .view-btn').forEach(b=>b.classList.toggle('active', b.dataset.gran===g));
+  buildChannelSection();
+}
+function toggleChannel(ch) {
+  if (chActive.has(ch) && chActive.size === 1) return; // keep at least 1
+  chActive.has(ch) ? chActive.delete(ch) : chActive.add(ch);
+  buildChannelChips();
+  buildChannelSection();
+}
+function buildChannelChips() {
+  document.getElementById('ch-filter-chips').innerHTML = CH_KEYS.map(ch=>`
+    <button onclick="toggleChannel('${ch}')" style="
+      padding:4px 12px;border-radius:99px;border:1.5px solid ${CHANNEL_COLORS[ch]};
+      background:${chActive.has(ch)?CHANNEL_COLORS[ch]+'33':'transparent'};
+      color:${chActive.has(ch)?CHANNEL_COLORS[ch]:'#8892a4'};
+      font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;">
+      ${CHANNEL_LABELS[ch]}
+    </button>`).join('');
+}
+
+function buildChannelSection() {
+  const activeKeys = CH_KEYS.filter(ch=>chActive.has(ch));
+
+  // ── aggregate daily data by chosen granularity ──
+  let raw = CHANNEL_DAILY;
+  // filter by currentMonth if needed
+  if (currentMonth !== 'all') {
+    const prefix = currentMonth.slice(0,7); // "2026-05"
+    raw = raw.filter(d => d.d.startsWith(prefix));
+  }
+
+  let buckets = [];
+  if (chGran === 'day') {
+    buckets = raw.map(d=>({label: d.d.slice(5), walkin:d.w, lineman:d.l, grab:d.g, shopee:d.s}));
+  } else if (chGran === 'week') {
+    const wMap = {};
+    raw.forEach(d=>{
+      const dt = new Date(d.d);
+      const mon = new Date(dt); mon.setDate(dt.getDate() - dt.getDay() + 1); // Monday
+      const key = mon.toISOString().slice(0,10);
+      if (!wMap[key]) wMap[key] = {label:'w/'+key.slice(5,10), walkin:0,lineman:0,grab:0,shopee:0};
+      wMap[key].walkin+=d.w; wMap[key].lineman+=d.l; wMap[key].grab+=d.g; wMap[key].shopee+=d.s;
+    });
+    buckets = Object.values(wMap);
+  } else {
+    const mMap = {};
+    const mNames = {'2026-01':'ม.ค.','2026-02':'ก.พ.','2026-03':'มี.ค.','2026-04':'เม.ย.','2026-05':'พ.ค.'};
+    raw.forEach(d=>{
+      const key = d.d.slice(0,7);
+      if (!mMap[key]) mMap[key] = {label:mNames[key]||key, walkin:0,lineman:0,grab:0,shopee:0};
+      mMap[key].walkin+=d.w; mMap[key].lineman+=d.l; mMap[key].grab+=d.g; mMap[key].shopee+=d.s;
+    });
+    buckets = Object.values(mMap);
+  }
+
+  const periodTxt = currentMonth==='all'
+    ? (chGran==='day'?'รายวัน ม.ค.–พ.ค. 2569':chGran==='week'?'รายสัปดาห์ ม.ค.–พ.ค. 2569':'รายเดือน ม.ค.–พ.ค. 2569')
+    : 'เดือน '+(MONTH_LABELS[currentMonth.slice(0,7)]||currentMonth)+' · '+{day:'รายวัน',week:'รายสัปดาห์',month:'รายเดือน'}[chGran];
+  document.getElementById('channel-period').textContent = periodTxt;
+
+  // chart
+  const ctx = document.getElementById('channelChart').getContext('2d');
+  if (channelChartInst) channelChartInst.destroy();
+  channelChartInst = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: buckets.map(b=>b.label),
+      datasets: activeKeys.map(ch=>({
+        label: CHANNEL_LABELS[ch],
+        data: buckets.map(b=>b[ch]||0),
+        backgroundColor: CHANNEL_COLORS[ch]+'cc',
+        borderColor: CHANNEL_COLORS[ch],
+        borderWidth: 0,
+        borderRadius: chGran==='month'?5:2,
+        borderSkipped: false,
+        stack:'s'
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          callbacks:{label:c=>`${c.dataset.label}: ฿${Math.round(c.raw).toLocaleString()}`}
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#8892a4',maxTicksLimit:chGran==='day'?20:undefined,maxRotation:chGran==='day'?45:0}},
+        y:{stacked:true,grid:{color:'rgba(255,255,255,.06)'},ticks:{color:'#8892a4',callback:v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v}}
+      }
+    }
+  });
+
+  // summary bars (total across all shown data)
+  const totals = {};
+  activeKeys.forEach(ch=>totals[ch]=buckets.reduce((s,b)=>s+(b[ch]||0),0));
+  const allKeys = CH_KEYS;
+  const allTotals = {};
+  allKeys.forEach(ch=>allTotals[ch]=buckets.reduce((s,b)=>s+(b[ch]||0),0));
+  const grandTotal = allKeys.reduce((s,ch)=>s+allTotals[ch],0);
+  const maxVal = Math.max(...allKeys.map(ch=>allTotals[ch]));
+
+  document.getElementById('channel-bars').innerHTML = allKeys
+    .sort((a,b)=>allTotals[b]-allTotals[a])
+    .map(ch=>{
+      const isOn = chActive.has(ch);
+      return `
+      <div style="opacity:${isOn?1:0.35};transition:opacity .2s;cursor:pointer;" onclick="toggleChannel('${ch}')">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;align-items:center;">
+          <span style="font-size:12px;font-weight:700;color:${CHANNEL_COLORS[ch]}">${CHANNEL_LABELS[ch]}</span>
+          <span style="font-size:11px;color:var(--muted)">${fmt(allTotals[ch])}
+            <span style="color:${CHANNEL_COLORS[ch]};font-weight:700">${grandTotal>0?(allTotals[ch]/grandTotal*100).toFixed(1):0}%</span>
+          </span>
+        </div>
+        <div style="height:7px;background:var(--surface2);border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:${maxVal>0?(allTotals[ch]/maxVal*100).toFixed(1):0}%;background:${CHANNEL_COLORS[ch]};border-radius:99px;"></div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+// ═══════════════ GRAB ADS PERFORMANCE ═══════════════
+let grabChartInst = null;
+let grabActiveBranches;
+
+function initGrabBranches() { if (!grabActiveBranches) grabActiveBranches = new Set(GRAB_BRANCHES); }
+function buildGrabChips() {
+  initGrabBranches();
+  document.getElementById('grab-filter-chips').innerHTML = GRAB_BRANCHES.map(br=>`
+    <button onclick="toggleGrabBranch('${br}')" style="
+      padding:4px 12px;border-radius:99px;border:1.5px solid ${GRAB_BRANCH_COLORS[br]};
+      background:${grabActiveBranches.has(br)?GRAB_BRANCH_COLORS[br]+'33':'transparent'};
+      color:${grabActiveBranches.has(br)?GRAB_BRANCH_COLORS[br]:'#8892a4'};
+      font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;">
+      ${br}
+    </button>`).join('');
+}
+function toggleGrabBranch(br) {
+  if (grabActiveBranches.has(br) && grabActiveBranches.size===1) return;
+  grabActiveBranches.has(br) ? grabActiveBranches.delete(br) : grabActiveBranches.add(br);
+  buildGrabChips();
+  buildGrabSection();
+}
+
+function buildGrabSection() {
+  initGrabBranches();
+  // filter by month + active branches
+  const byMonth = currentMonth==='all'
+    ? GRAB_BRANCH_MONTHLY
+    : GRAB_BRANCH_MONTHLY.filter(d=>d.month.startsWith(currentMonth.slice(0,7)));
+  const filt = byMonth.filter(d=>grabActiveBranches.has(d.branch));
+
+  // totals
+  const totSpend  = filt.reduce((s,d)=>s+d.spend,0);
+  const totSales  = filt.reduce((s,d)=>s+d.sales,0);
+  const totOrders = filt.reduce((s,d)=>s+d.orders,0);
+  const totROAS   = totSpend>0?(totSales/totSpend).toFixed(2):0;
+  const cpo       = totOrders>0?(totSpend/totOrders).toFixed(0):0;
+
+  document.getElementById('grab-period').textContent = currentMonth==='all'?'สะสม ม.ค.–พ.ค. 2569':'เดือน '+(MONTH_LABELS[currentMonth.slice(0,7)]||currentMonth);
+
+  // KPI strip
+  document.getElementById('grab-kpis').innerHTML = [
+    {label:'Total Ad Spend',    value:'฿'+Math.round(totSpend).toLocaleString(),         color:'#00c853'},
+    {label:'Ad Generated Sales',value:'฿'+Math.round(totSales).toLocaleString(),         color:'#34d399'},
+    {label:'Total Orders',      value:totOrders.toLocaleString()+' orders',               color:'#f4a742'},
+    {label:'ROAS',              value:totROAS+'x', note:'Cost per order ฿'+Number(cpo).toLocaleString(), color:'#a78bfa'},
+  ].map(k=>`
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:${k.color}"></div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:600">${k.label}</div>
+      <div style="font-size:22px;font-weight:800;margin-top:5px;color:${k.color}">${k.value}</div>
+      ${k.note?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${k.note}</div>`:''}
+    </div>`).join('');
+
+  // chart months
+  const months  = ['2026-01-01','2026-02-01','2026-03-01','2026-04-01','2026-05-01'];
+  const mLabels = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.'];
+  const chartMonths = currentMonth==='all' ? months : [currentMonth];
+  const chartLabels = currentMonth==='all' ? mLabels : [MONTH_LABELS[currentMonth.slice(0,7)]||currentMonth];
+  const activeBrArr = GRAB_BRANCHES.filter(b=>grabActiveBranches.has(b));
+
+  // bars = Ad Sales (stacked by branch) · left axis
+  const salesDatasets = activeBrArr.map(br=>({
+    label: br+' (Sales)',
+    data: chartMonths.map(m=>{
+      const row = GRAB_BRANCH_MONTHLY.find(d=>d.month===m&&d.branch===br);
+      return row&&grabActiveBranches.has(br)?row.sales:0;
+    }),
+    backgroundColor: GRAB_BRANCH_COLORS[br]+'bb',
+    borderColor: GRAB_BRANCH_COLORS[br],
+    borderWidth:0,
+    stack:'sales',
+    yAxisID:'y',
+    borderRadius:3, borderSkipped:false,
+  }));
+
+  // line = Total Ad Spend (active branches only) · right axis
+  const spendLine = {
+    label:'Total Ad Spend',
+    data: chartMonths.map(m=>
+      activeBrArr.reduce((s,br)=>{
+        const row=GRAB_BRANCH_MONTHLY.find(d=>d.month===m&&d.branch===br);
+        return s+(row?row.spend:0);
+      },0)
+    ),
+    type:'line', yAxisID:'y2',
+    borderColor:'#00c853', backgroundColor:'rgba(0,200,83,0.08)',
+    borderWidth:2.5, pointRadius:5, pointBackgroundColor:'#00c853',
+    pointBorderColor:'#fff', pointBorderWidth:1.5,
+    fill:true, tension:0.35, stack:undefined
+  };
+
+  const ctx = document.getElementById('grabChart').getContext('2d');
+  if (grabChartInst) grabChartInst.destroy();
+  grabChartInst = new Chart(ctx,{
+    type:'bar',
+    data:{labels:chartLabels, datasets:[...salesDatasets, spendLine]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(20,23,34,0.97)',borderColor:'#2e334d',borderWidth:1,
+          titleColor:'#e8eaf0',bodyColor:'#8892a4',padding:12,
+          callbacks:{label:c=>` ${c.dataset.label}: ฿${Math.round(c.raw).toLocaleString()}`}
+        }
+      },
+      scales:{
+        x:{stacked:true,grid:{color:'rgba(46,51,77,0.3)'},ticks:{color:'#8892a4'}},
+        y:{stacked:true,position:'left',grid:{color:'rgba(46,51,77,0.3)'},
+          ticks:{color:'#8892a4',callback:v=>fmt(v)},
+          title:{display:true,text:'Ad Generated Sales (฿)',color:'#8892a4',font:{size:10}}},
+        y2:{position:'right',grid:{drawOnChartArea:false},
+          ticks:{color:'#00c853',callback:v=>fmt(v)},
+          title:{display:true,text:'Ad Spend (฿)',color:'#00c853',font:{size:10}}}
+      }
+    }
+  });
+
+  // Branch summary cards
+  const branchTotals = {};
+  GRAB_BRANCHES.forEach(br=>{
+    const rows = byMonth.filter(d=>d.branch===br);
+    branchTotals[br]={spend:rows.reduce((s,d)=>s+d.spend,0),sales:rows.reduce((s,d)=>s+d.sales,0),orders:rows.reduce((s,d)=>s+d.orders,0)};
+    branchTotals[br].roas=branchTotals[br].spend>0?(branchTotals[br].sales/branchTotals[br].spend).toFixed(2):0;
+  });
+  const maxSales = Math.max(...GRAB_BRANCHES.map(b=>branchTotals[b].sales));
+
+  document.getElementById('grab-branch-list').innerHTML = GRAB_BRANCHES
+    .filter(b=>branchTotals[b].spend>0)
+    .sort((a,b)=>branchTotals[b].sales-branchTotals[a].sales)
+    .map(br=>{
+      const t = branchTotals[br];
+      const color = GRAB_BRANCH_COLORS[br];
+      const isOn = grabActiveBranches.has(br);
+      return `
+      <div onclick="toggleGrabBranch('${br}')" style="cursor:pointer;opacity:${isOn?1:0.4};transition:opacity .2s;
+        background:var(--surface2);border:1.5px solid ${isOn?color:'var(--border)'};border-radius:10px;padding:12px 14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:13px;font-weight:700;color:${color}">${br}</span>
+          <span style="font-size:12px;font-weight:800;color:#a78bfa">ROAS ${t.roas}x</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:7px;">
+          <span>Spend: <b style="color:#00c853">${fmt(t.spend)}</b></span>
+          <span>Sales: <b style="color:${color}">${fmt(t.sales)}</b></span>
+          <span>Orders: <b style="color:#f4a742">${t.orders}</b></span>
+        </div>
+        <div style="height:6px;background:var(--surface);border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:${maxSales>0?(t.sales/maxSales*100).toFixed(1):0}%;background:${color};border-radius:99px;"></div>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+function renderAll() {
+  buildKPIs(); buildMainChart(); buildDonut();
+  buildBranchChips(); buildBranchBars(); buildTable();
+  buildChannelChips(); buildChannelSection();
+  buildGrabChips(); buildGrabSection();
+}
+
+renderAll();
+</script>
+</body>
+</html>
